@@ -44,8 +44,7 @@ function SidebarHeader({ onClose }: { onClose?: () => void }) {
 }
 
 const navigationItems = [
-  { name: "WhatsApp & SMS", href: "/admin/messaging", icon: MessageSquare },
-  { name: "Refund Alerts", href: "/admin/refund-alerts", icon: AlertTriangle },
+  
   {
     name: "Home Layout",
     href: "/admin/dashboard",
@@ -81,6 +80,8 @@ const navigationItems = [
     href: "/admin/booked",
     icon: CheckSquare,
   },
+  { name: "WhatsApp & SMS", href: "/admin/messaging", icon: MessageSquare },
+  { name: "Refund Alerts", href: "/admin/refund-alerts", icon: AlertTriangle },
   {
     name: "Gallery",
     href: "/admin/gallery",

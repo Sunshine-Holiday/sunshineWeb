@@ -170,10 +170,11 @@
     "travelDate": "Travel date",
     "categoryAll": "All",
     "categoryOneDay": "One Day Tours",
-    "categoryStay": "Stay Package",
+    "categoryStay": "1 Night / 2 Days Tours",
     "categoryInterconnected": "Interconnected Tours",
     "categoryDomestic": "Domestic Tours",
-    "categoryEdu": "Educational Tours"
+    "categoryEdu": "Educational Tours",
+    "categoryFix": "Fix Departure Tours"
   },
   "amenities": {
     "Free WiFi": "Free WiFi",

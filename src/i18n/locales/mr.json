@@ -173,7 +173,8 @@
     "categoryStay": "स्टे पॅकेज",
     "categoryInterconnected": "इंटरकनेक्टेड टूर्स",
     "categoryDomestic": "देशांतर्गत टूर्स",
-    "categoryEdu": "शैक्षणिक टूर्स"
+    "categoryEdu": "शैक्षणिक टूर्स",
+    "categoryFix": "फिक्स डिपार्चर टूर्स"
   },
   "amenities": {
     "Free WiFi": "मोफत वायफाय",

@@ -1570,7 +1570,7 @@ const EditTrips: React.FC = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="One Day Tours">One Day Tours</SelectItem>
-                    <SelectItem value="Stay Package">Stay Package</SelectItem>
+                    <SelectItem value="1 Night / 2 Days Tours">1 Night / 2 Days Tours</SelectItem>
                     <SelectItem value="Interconnected Tours">
                       Interconnected Tours
                     </SelectItem>
@@ -1579,6 +1579,9 @@ const EditTrips: React.FC = () => {
                     </SelectItem>
                     <SelectItem value="Educational Tours">
                       Educational Tours
+                    </SelectItem>
+                    <SelectItem value="Fix Departure Tours">
+                      Fix Departure Tours
                     </SelectItem>
                   </SelectContent>
                 </Select>

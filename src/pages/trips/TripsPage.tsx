@@ -149,7 +149,7 @@ const TripsPage = () => {
         )}
       </div>
 
-      <style jsx>{`
+      <style>{`
         h1,
         p,
         div,
