@@ -11,9 +11,9 @@ export const TRIP_CATEGORIES = [
   "All",
   "One Day Tours",
   "1 Night / 2 Days Tours",
+  "Fix Departure Tours",
   "Domestic Tours",
   "Educational Tours",
-  "Fix Departure Tours",
 ] as const;
 
 
