@@ -267,7 +267,7 @@ const TripDetails = () => {
       setReviews(data.reviews || []);
       const available =
         data.trip.startDates?.filter((d: StartDate) => isDateValid(d)) || [];
-      if (available.length > 0) setSelectedDate(available[0]);
+      if (available.length > 0) setSelectedDate(available[0] || null);
     }
   }, [data]);
 
@@ -485,29 +485,23 @@ const TripDetails = () => {
                         selectedDate ? formatDateWithSeats(selectedDate) : ""
                       }
                       onChange={(e) => {
-                        const selected = trip.startDates.find(
-                          (d) =>
-                            d && formatDateWithSeats(d as StartDate) === e.target.value
+                        const selected = availableDates.find(
+                          (d) => formatDateWithSeats(d) === e.target.value
                         );
-                        setSelectedDate((selected as StartDate) || null);
+                        
+                        setSelectedDate(selected || null);
                       }}
                       className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200"
                     >
                       <option value="">{t("trips.chooseDate")}</option>
-                      {(trip.startDates || []).map((date, index) => {
-                        if (!date) return null;
-                        const valid = isDateValid(date);
-                        return (
-                          <option
-                            key={index}
-                            value={formatDateWithSeats(date)}
-                            disabled={!valid}
-                          >
-                            {formatDateWithSeats(date)}{" "}
-                            {!valid ? t("common.pastDate") : ""}
-                          </option>
-                        );
-                      })}
+                      {availableDates.map((date, index) => (
+                        <option
+                          key={date._id || index}
+                          value={formatDateWithSeats(date)}
+                        >
+                          {formatDateWithSeats(date)}
+                        </option>
+                      ))}
                     </select>
                     {availableDates.length === 0 && (
                       <p className="mt-1.5 flex items-center gap-1 text-xs text-red-500">

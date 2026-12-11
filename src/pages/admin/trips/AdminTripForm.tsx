@@ -268,7 +268,9 @@ const validateMinSeats = (value: number) => {
 
   // modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null); 
+  //adding this const for selecting future dates
+  const [selectedBulkDates, setSelectedBulkDates] = useState<Date[]>([]);
   /** True when modal is editing an already-saved calendar date (replace on confirm) */
   const [isEditingExistingDate, setIsEditingExistingDate] = useState(false);
   /** Ask Edit / Delete when user taps a date that already has seats */
@@ -594,6 +596,27 @@ const validateMinSeats = (value: number) => {
     setIsModalOpen(true);
   };
 
+  const handleSelectAllFutureDates = () => {  
+    const today = normalizeToMidnight(new Date());
+    const startDate = new Date(today);
+    startDate.setDate(startDate.getDate() + 1);
+
+    const endDate = new Date(today);
+    endDate.setFullYear(endDate.getFullYear() + 1);
+  
+    const futureDates: Date[] = [];
+    const currentDate = new Date(startDate);
+  
+    while (currentDate <= endDate) {
+      futureDates.push(new Date(currentDate));
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+  
+    setSelectedBulkDates(futureDates);
+    //Open the existing configuration modal
+    openNewDateModal(startDate);
+    };   
+
   const handleDateSelection = (date: Date) => {
     const normalizedDate = normalizeToMidnight(date);
 
@@ -702,6 +725,7 @@ const validateMinSeats = (value: number) => {
   const resetModalState = () => {
     setIsModalOpen(false);
     setSelectedDate(null);
+    setSelectedBulkDates([]);
     setIsEditingExistingDate(false);
 
     setSelectedSeats(null);
@@ -750,8 +774,62 @@ const validateMinSeats = (value: number) => {
       finalSeats = selectedSeats;
     }
 
-    if (finalSeats === null) return;
+    if (finalSeats === null) return; 
 
+    // ======================================
+    // BULK DATE CONFIGURATION
+    // ======================================
+
+    if (selectedBulkDates.length > 0){
+      //find dates that are already configured
+      const existingDateTimes = new Set(
+        tripDetails.startDates.map((d) => 
+          normalizeToMidnight(d.date).getTime()
+        )
+      );
+      //Do not overwrite existing date configurations
+      const datesToSave = selectedBulkDates.filter(
+        (date) => !existingDateTimes.has(
+          normalizeToMidnight(date).getTime()
+        )
+      );
+      //Check whether any new dates are available
+      if (datesToSave.length === 0){
+        toast.info("All selected dates are already configured.")
+        resetModalState();
+        setSelectedBulkDates([]);
+        return;
+      }
+      //Apply the same configuration to evry new date
+      const newStartDates: StartDate[] = datesToSave.map((date) => ({
+        date: normalizeToMidnight(date),
+        seats: finalSeats,
+        numberOfBusesAvailable:Number(numberOfBuses),
+        minSeatsPerBooking:minSeatsPerBooking,
+        vehicles: vehiclesInputs.map((v) => ({
+          instructorName: v.instructorName.trim(),
+          vehicleNumber: v.vehicleNumber.trim(),
+          phoneNumber: v.phoneNumber.trim(),
+        })),
+      }));
+
+      //Save all dates while preserving existing configurations 
+      setTripDetails((prev) => ({
+        ...prev,
+        startDates: [...prev.startDates, ...newStartDates].sort((a, b) => a.date.getTime() - b.date.getTime()),
+      }));
+      setErrors((prev) => ({
+        ...prev,
+        startDates: "",
+      })); 
+      toast.success(
+         `${newStartDates.length} departure dates configured successfully.`
+      );
+      resetModalState();
+      setSelectedBulkDates([]);
+      return;
+    }
+    
     const newStartDate: StartDate = {
       date: selectedDate,
       seats: finalSeats,
@@ -1749,7 +1827,21 @@ const validateMinSeats = (value: number) => {
                 endAccessor="end"
                 min={today}
               />
-
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllFutureDates}
+                    className="rounded-lg bg-orange-500 px-5 py-2.5 font-medium text-white transition hover:bg-orange-600"
+                  >
+                    Select All Future Dates (Next 12 Months)
+                  </button>
+                
+                  {selectedBulkDates.length > 0 && (
+                    <p className="mt-2 text-sm text-green-600">
+                      {selectedBulkDates.length} future dates selected.
+                    </p>
+                  )}
+                </div>
               {errors.startDates && (
                 <p className="mt-2 text-sm text-red-500">{errors.startDates}</p>
               )}
