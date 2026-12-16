@@ -45,9 +45,10 @@ export const DESTINATION_KEYWORDS = [...PRESET_STATES];
 
 export const TOUR_TYPE_LABELS: Record<string, string> = {
   "One Day Tours": "One Day Tour",
-  "Stay Package": "Stay Packages",
+  "1 Night / 2 Days Tours": "1 Night / 2 Days Tours",
   "Domestic Tours": "Domestic Packages",
   "Educational Tours": "Educational Tours",
+  "Fix Departure Tours":"Fix Departure Tours",
 };
 
 /** Categories hidden from public website navigation / trip tabs */
@@ -131,9 +132,10 @@ export function getCategoriesFromTrips(trips: any[]): string[] {
   // Prefer known order (no Interconnected — shown via One Day / Stay instead)
   const order = [
     "One Day Tours",
-    "Stay Package",
+    "1 Night / 2 Days Tours",
     "Domestic Tours",
     "Educational Tours",
+    "Fix Departure Tours",
   ];
   const list = Array.from(set);
   list.sort((a, b) => {

@@ -86,6 +86,7 @@ interface StartDate {
   numberOfBusesAvailable: number;
   vehicles: VehicleInput[];
   minSeatsPerBooking: number; // ✅ ADD
+  specialPrice: number;
 }
 
 interface Package {
@@ -232,6 +233,7 @@ const EditTrips: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [specialPrice, setSpecialPrice] = useState<number>(0);
   /** True when modal is editing an already-saved calendar date (replace on confirm) */
   const [isEditingExistingDate, setIsEditingExistingDate] = useState(false);
   /** Ask Edit / Delete when user taps a date that already has seats */
@@ -297,7 +299,7 @@ const EditTrips: React.FC = () => {
 
     setBlockSeats("");
     setBlockSeatsError("");
-
+    setSpecialPrice(0);
     setNumberOfBuses("");
     setNumberOfBusesError("");
 
@@ -361,6 +363,7 @@ const EditTrips: React.FC = () => {
                 vehicleNumber?: string;
                 phoneNumber?: string;
               }[];
+              specialPrice: number;
             },
             index: number,
           ) => {
@@ -371,8 +374,11 @@ const EditTrips: React.FC = () => {
                 return null as any;
               }
 
-              const buses = item.numberOfBusesAvailable ?? 1;
-
+              const buses = Math.max(
+                1,
+                Number(item.numberOfBusesAvailable) || 1
+              );
+            
               // ✅ map vehicles if exists; else create empty placeholders
               const vehiclesFromApi: VehicleInput[] = Array.isArray(
                 item.vehicles,
@@ -405,6 +411,7 @@ const EditTrips: React.FC = () => {
                 seats: item.seats,
                 numberOfBusesAvailable: buses,
                 minSeatsPerBooking: item.minSeatsPerBooking ?? 1, // ✅ ADD
+                specialPrice: Number(item.specialPrice ?? 0),
                 vehicles: fixedVehicles,
               } as StartDate;
             } catch (e) {
@@ -877,6 +884,7 @@ const EditTrips: React.FC = () => {
     setSeatSelectionType(null);
     setBlockSeats("");
     setBlockSeatsError("");
+    setSpecialPrice(0);
     setNumberOfBuses("");
     setNumberOfBusesError("");
     setMinSeatsPerBooking(1);
@@ -909,7 +917,7 @@ const EditTrips: React.FC = () => {
             : "Number of seats is required",
         );
       }
-
+      setSpecialPrice(Number(entry.specialPrice ?? 0));
       setNumberOfBuses(entry.numberOfBusesAvailable || 1);
       setNumberOfBusesError("");
       setMinSeatsPerBooking(entry.minSeatsPerBooking || 1);
@@ -1020,6 +1028,7 @@ const EditTrips: React.FC = () => {
       seats: finalSeats,
       numberOfBusesAvailable: Number(numberOfBuses),
       minSeatsPerBooking: minSeatsPerBooking,
+      specialPrice: Number(specialPrice) || 0,
       vehicles: vehiclesInputs.map((v) => ({
         instructorName: v.instructorName.trim(),
         vehicleNumber: v.vehicleNumber.trim(),
@@ -1055,6 +1064,7 @@ const EditTrips: React.FC = () => {
     resetModal,
     isEditingExistingDate,
     minSeatsPerBooking,
+    specialPrice,
   ]);
 
   // =========================
@@ -1091,23 +1101,28 @@ const EditTrips: React.FC = () => {
         isValid = false;
       }
 
-      // if (!Array.isArray(d.vehicles) || d.vehicles.length !== d.numberOfBusesAvailable) {
-      //   newErrors[`startDates-vehicles-${idx}`] = `Date ${formatDateToString(d.date)} must have ${d.numberOfBusesAvailable} vehicle(s)`;
-      //   isValid = false;
-      // } else {
-      //   d.vehicles.forEach((v, vi) => {
-      //     if (!v.instructorName?.trim()) {
-      //       newErrors[`startDates-${idx}-instructor-${vi}`] =
-      //         `Instructor name missing for ${formatDateToString(d.date)} Bus #${vi + 1}`;
-      //       isValid = false;
-      //     }
-      //     if (!v.vehicleNumber?.trim()) {
-      //       newErrors[`startDates-${idx}-vehicle-${vi}`] =
-      //         `Vehicle number missing for ${formatDateToString(d.date)} Bus #${vi + 1}`;
-      //       isValid = false;
-      //     }
-      //   });
-      // }
+      if (!Array.isArray(d.vehicles) || d.vehicles.length !== Number(d.numberOfBusesAvailable)) {
+        newErrors[`startDates-vehicles-${idx}`] = `Date ${formatDateToString(d.date)} must have ${d.numberOfBusesAvailable} vehicle(s)`;
+        isValid = false;
+      } else {
+        d.vehicles.forEach((v, vi) => {
+          if (!v.instructorName?.trim()) {
+            newErrors[`startDates-${idx}-instructor-${vi}`] =
+              `Instructor name missing for ${formatDateToString(d.date)} Bus #${vi + 1}`;
+            isValid = false;
+          }
+          if (!v.vehicleNumber?.trim()) {
+            newErrors[`startDates-${idx}-vehicle-${vi}`] =
+              `Vehicle number missing for ${formatDateToString(d.date)} Bus #${vi + 1}`;
+            isValid = false;
+          }
+          if (!v.phoneNumber?.trim()) {
+            newErrors[`startDates-${idx}-phone-${vi}`] =
+              `Phone number missing for ${formatDateToString(d.date)} Bus #${vi + 1}`;
+            isValid = false;
+          }
+        });
+      }
     });
 
     if (
@@ -1189,18 +1204,19 @@ const EditTrips: React.FC = () => {
       formData.append("duration", tripDetails.duration);
       formData.append("description", tripDetails.description);
 
-  formData.append(
-  "startDates",
-  JSON.stringify(
-    tripDetails.startDates.map((d) => ({
-      date: formatDateToString(d.date),
-      seats: d.seats,
-      numberOfBusesAvailable: d.numberOfBusesAvailable,
-      minSeatsPerBooking: d.minSeatsPerBooking,
-      vehicles: d.vehicles,
-    })),
-  ),
-);
+      formData.append(
+        "startDates",
+        JSON.stringify(
+          tripDetails.startDates.map((d) => ({
+            date: formatDateToString(d.date),
+            seats: d.seats,
+            numberOfBusesAvailable: d.numberOfBusesAvailable,
+            specialPrice: Number(d.specialPrice)||0,
+            minSeatsPerBooking: d.minSeatsPerBooking,
+            vehicles: d.vehicles,
+          })),
+        ),
+      );
 
       formData.append("category", tripDetails.category);
       formData.append(
@@ -2549,6 +2565,31 @@ const EditTrips: React.FC = () => {
             {minSeatsError && (
               <p className="mt-1 text-sm text-red-500">{minSeatsError}</p>
             )}
+          </div>
+          {/* Special Price */}
+          <div className="mt-4">
+            <Label htmlFor="specialPrice">
+              Special Price (Additional per Person)
+            </Label>
+          
+            <Input
+              id="specialPrice"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="Enter special price (default: 0)"
+              value={specialPrice}
+              onChange={(e) => {
+                const value = e.target.value;
+                setSpecialPrice(
+                  value === "" ? 0 : Math.max(0, Number(value))
+                );
+              }}
+            />
+          
+            <p className="mt-1 text-xs text-gray-500">
+              This amount will be added to the normal price for each passenger.
+            </p>
           </div>
           {/* ✅ Vehicles inputs (depends on buses) */}
           {numberOfBuses !== "" &&

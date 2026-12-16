@@ -83,7 +83,8 @@ interface StartDate {
   seats: number | "block";
   numberOfBusesAvailable: number;
   vehicles: VehicleInput[]; // ✅ NEW
-    minSeatsPerBooking: number; // ✅ NEW
+  minSeatsPerBooking: number; // ✅ NEW
+  specialPrice: number; //Special Price
 
 }
 
@@ -268,7 +269,9 @@ const validateMinSeats = (value: number) => {
 
   // modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null); 
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  //adding this const for special price
+  const [specialPrice, setSpecialPrice] = useState<number>(0); 
   //adding this const for selecting future dates
   const [selectedBulkDates, setSelectedBulkDates] = useState<Date[]>([]);
   /** True when modal is editing an already-saved calendar date (replace on confirm) */
@@ -550,6 +553,7 @@ const validateMinSeats = (value: number) => {
     setSeatSelectionType(null);
     setBlockSeats("");
     setBlockSeatsError("");
+    setSpecialPrice(0);
     setNumberOfBuses("");
     setNumberOfBusesError("");
     setMinSeatsPerBooking(1);
@@ -580,7 +584,7 @@ const validateMinSeats = (value: number) => {
         blockVal ? validateBlockSeats(blockVal) : "Number of seats is required",
       );
     }
-
+    setSpecialPrice(Number(entry.specialPrice ?? 0));
     setNumberOfBuses(entry.numberOfBusesAvailable || 1);
     setNumberOfBusesError("");
     setMinSeatsPerBooking(entry.minSeatsPerBooking || 1);
@@ -732,7 +736,7 @@ const validateMinSeats = (value: number) => {
     setSeatSelectionType(null);
     setBlockSeats("");
     setBlockSeatsError("");
-
+    setSpecialPrice(0);
     setNumberOfBuses("");
     setNumberOfBusesError("");
     setMinSeatsPerBooking(1);
@@ -806,10 +810,12 @@ const validateMinSeats = (value: number) => {
         seats: finalSeats,
         numberOfBusesAvailable:Number(numberOfBuses),
         minSeatsPerBooking:minSeatsPerBooking,
+        specialPrice: Number(specialPrice) || 0,
         vehicles: vehiclesInputs.map((v) => ({
           instructorName: v.instructorName.trim(),
           vehicleNumber: v.vehicleNumber.trim(),
           phoneNumber: v.phoneNumber.trim(),
+          specialPrice: Number(specialPrice) || 0,
         })),
       }));
 
@@ -835,6 +841,7 @@ const validateMinSeats = (value: number) => {
       seats: finalSeats,
       numberOfBusesAvailable: Number(numberOfBuses),
       minSeatsPerBooking: minSeatsPerBooking,
+      specialPrice: Number(specialPrice) || 0,
       vehicles: vehiclesInputs.map((v) => ({
         instructorName: v.instructorName.trim(),
         vehicleNumber: v.vehicleNumber.trim(),
@@ -1178,18 +1185,19 @@ const validateMinSeats = (value: number) => {
       formData.append("description", tripDetails.description);
 
       // ✅ Include buses + vehicles per date
-  formData.append(
-  "startDates",
-  JSON.stringify(
-    tripDetails.startDates.map((d) => ({
-      date: formatDateToString(d.date),
-      seats: d.seats,
-      numberOfBusesAvailable: d.numberOfBusesAvailable,
-      minSeatsPerBooking: d.minSeatsPerBooking, // ✅ NEW
-      vehicles: d.vehicles,
-    })),
-  ),
-);
+      formData.append(
+        "startDates",
+        JSON.stringify(
+          tripDetails.startDates.map((d) => ({
+            date: formatDateToString(d.date),
+            seats: d.seats,
+            numberOfBusesAvailable: d.numberOfBusesAvailable,
+            minSeatsPerBooking: d.minSeatsPerBooking, // ✅ NEW
+            specialPrice: Number(d.specialPrice) ,
+            vehicles: d.vehicles,
+          })),
+        ),
+      );
 
       formData.append("price", tripDetails.price.toString());
       formData.append("category", tripDetails.category);
@@ -1275,7 +1283,7 @@ const validateMinSeats = (value: number) => {
           tripDetails.discountPercentage.toString(),
         );
       }
-
+      console.log("FRONTEND START DATES:", tripDetails.startDates);
       await createTrips(formData).unwrap();
       toast.success("Trip created successfully!");
       setDuplicateModalOpen(true);
@@ -2649,27 +2657,53 @@ const validateMinSeats = (value: number) => {
                 </p>
               )}
             </div>
-{/* Min Seats Per Booking */}
-<div className="mt-4">
-  <Label htmlFor="minSeats">Minimum Seats Per Booking</Label>
-  <Input
-    id="minSeats"
-    type="number"
-    placeholder="e.g., 2"
-    value={minSeatsPerBooking}
-    onChange={(e) => {
-      const value = parseInt(e.target.value) || 1;
-      setMinSeatsPerBooking(value);
-      
-      setMinSeatsError(validateMinSeats(value));
-    }}
-    className={minSeatsError ? "border-red-500" : ""}
-  />
-
-  {minSeatsError && (
-    <p className="mt-1 text-sm text-red-500">{minSeatsError}</p>
-  )}
-</div>
+            {/* Min Seats Per Booking */}
+            <div className="mt-4">
+              <Label htmlFor="minSeats">Minimum Seats Per Booking</Label>
+              <Input
+                id="minSeats"
+                type="number"
+                placeholder="e.g., 2"
+                value={minSeatsPerBooking}
+                onChange={(e) => {
+                  const value = parseInt(e.target.value) || 1;
+                  setMinSeatsPerBooking(value);
+                  
+                  setMinSeatsError(validateMinSeats(value));
+                }}
+                className={minSeatsError ? "border-red-500" : ""}
+              />
+            
+              {minSeatsError && (
+                <p className="mt-1 text-sm text-red-500">{minSeatsError}</p>
+              )}
+            </div>
+            {/* Special Price */}
+            <div className="mt-4">
+              <Label htmlFor="specialPrice">
+                Special Price (Additional per Person)
+              </Label>
+            
+              <Input
+                id="specialPrice"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="Enter special price (default: 0)"
+                value={specialPrice}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setSpecialPrice(
+                    value === "" ? 0 : Math.max(0, Number(value))
+                  );
+                }}
+              />
+            
+              <p className="mt-1 text-xs text-gray-500">
+                This amount will be added to the normal price for each passenger
+                booking on this departure date.
+              </p>
+            </div>
             {/* ✅ NEW: Vehicles inputs based on buses */}
             {numberOfBuses !== "" &&
               !numberOfBusesError &&

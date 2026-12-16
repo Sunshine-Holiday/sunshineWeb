@@ -51,6 +51,7 @@ interface StartDate {
   date: string;
   seats: number;
   numberOfBusesAvailable?: number | string;
+  specialPrice?: number;
   vehicles?: Vehicle[]; // ✅ IMPORTANT
   minSeatsPerBooking?: number; // ✅ ADD
   _id?: string;
@@ -1543,8 +1544,27 @@ const handleProceed = async () => {
       ? selectedRoomChoice.price * selectedRoomCount
       : 0;
 
-    const totalPrice = basePrice + roomPrice;
+    // const totalPrice = basePrice + roomPrice;
+    // const totalGst = totalPrice * 0.05;
+    // const finalAmount = totalPrice + totalGst;
+
+    // Special price for selected departure date
+    const specialPricePerPerson = Number(
+      selectedDate?.specialPrice ?? 0
+    );
+    
+    // Total special price for all passengers
+    const specialPriceTotal =
+      specialPricePerPerson * numPassengers;
+    
+    // Total before GST
+    const totalPrice =
+      basePrice + specialPriceTotal + roomPrice;
+    
+    // GST
     const totalGst = totalPrice * 0.05;
+    
+    // Final amount
     const finalAmount = totalPrice + totalGst;
 
     if (isNaN(totalPrice) || isNaN(totalGst) || isNaN(finalAmount)) {
@@ -2455,11 +2475,35 @@ const BookingSummary = ({
     basePrice = basePrice * (1 - tripDetails.discountPercentage / 100);
   }
 
+  // const roomPrice = selectedRoomChoice
+  //   ? selectedRoomChoice.price * selectedRoomCount
+  //   : 0;
+  // const totalPrice = basePrice + roomPrice;
+  // const totalGst = totalPrice * 0.05;
+  // const finalAmount = totalPrice + totalGst;
+
+  // Special price for selected departure date
+  const specialPricePerPerson = Number(
+    selectedDate?.specialPrice ?? 0
+  );
+  
+  // Total special price
+  const specialPriceTotal =
+    specialPricePerPerson * numPassengers;
+  
+  // Room price
   const roomPrice = selectedRoomChoice
     ? selectedRoomChoice.price * selectedRoomCount
     : 0;
-  const totalPrice = basePrice + roomPrice;
+  
+  // Total before GST
+  const totalPrice =
+    basePrice + specialPriceTotal + roomPrice;
+  
+  // GST
   const totalGst = totalPrice * 0.05;
+  
+  // Final amount
   const finalAmount = totalPrice + totalGst;
   const advancePaymentPercentage = tripDetails.advancePaymentPercentage || 50;
 
@@ -2749,6 +2793,18 @@ const BookingSummary = ({
               </span>
             )}
           </div>
+          {specialPriceTotal > 0 && (
+            <div className="flex justify-between">
+              <span className="text-slate-600">
+                Special date charge
+                (₹{specialPricePerPerson.toLocaleString("en-IN")} × {numPassengers})
+              </span>
+          
+              <span className="font-medium text-orange-600">
+                ₹{specialPriceTotal.toLocaleString("en-IN")}
+              </span>
+            </div>
+          )}
           {selectedRoomChoice && (
             <div className="flex justify-between">
               <span className="text-slate-600">
