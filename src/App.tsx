@@ -44,6 +44,7 @@ const TermsAndCondition = React.lazy(
 );
 const Profile = React.lazy(() => import("./pages/Profile"));
 const TripsPage = React.lazy(() => import("./pages/trips/TripsPage"));
+const CalendarTripsPage = React.lazy(() => import("./pages/trips/CalendarTripsPage"));
 const OTPPage = React.lazy(() => import("./pages/auth/OTPPage"));
 const TripDetails = React.lazy(() => import("./pages/trips/TripDetails"));
 const BlogPage = React.lazy(() => import("./pages/blog/BlogPage"));
@@ -125,6 +126,10 @@ export const AppContent = () => {
           />
           <Route path="/trips" element={<TripsPage />} />
           <Route path="/trips/:id" element={<TripDetails />} />
+          <Route
+            path="/calendar-trips"
+            element={<CalendarTripsPage />}
+          />
           <Route
             path="/destinations/:slug"
             element={<StateDetailPage />}
