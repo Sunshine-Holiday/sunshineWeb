@@ -33,6 +33,7 @@ import { getStateOptions } from "@/utils/tripDestinations";
 
 interface BoardingPoint {
   location: string;
+  isJunction?: boolean;
   date?: string;
   time: string;
   details: string;

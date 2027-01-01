@@ -90,6 +90,7 @@ interface Trip {
     time: string;
     details: string;
     maplink?: string;
+    isJunction?: boolean;
   }[];
   dropPoints?: {
     _id: string;
@@ -206,6 +207,7 @@ interface BookingSummaryProps {
       time: string;
       details: string;
       maplink?: string;
+      isJunction?: boolean;
     }[];
     dropPoints?: {
       _id: string;
@@ -264,6 +266,8 @@ const BookingPage = () => {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showCancellationModal, setShowCancellationModal] = useState(false);
+  const [junctionNotice, setJunctionNotice] = useState("");
+  const [showJunctionNotice, setShowJunctionNotice] = useState(false);
 
   // State variables
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
@@ -1007,6 +1011,24 @@ const BookingPage = () => {
     });
   };
 
+  const handlePickupSelected = (location: string) => {
+    const selectedLocation = String(location || "").trim();
+    const selectedPoint = trip?.boardingPoints.find(
+      (point) => String(point.location || "").trim() === selectedLocation,
+    );
+    const junctionPoint = trip?.boardingPoints.find((point) => point.isJunction);
+    const junctionLocation = String(junctionPoint?.location || "").trim();
+
+    if (
+      selectedPoint &&
+      !selectedPoint.isJunction &&
+      junctionLocation
+    ) {
+      setJunctionNotice(junctionLocation);
+      setShowJunctionNotice(true);
+    }
+  };
+
   const addPassenger = () => {
     if (isSubmitting) return;
 
@@ -1687,6 +1709,21 @@ const handleProceed = async () => {
 
   return (
     <div className="min-h-screen bg-gray-50 pt-24 pb-16 relative">
+      <Dialog open={showJunctionNotice} onOpenChange={setShowJunctionNotice}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Pickup transfer notice</DialogTitle>
+            <DialogDescription>
+              You will get a different bus to take you to the {junctionNotice}.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" onClick={() => setShowJunctionNotice(false)}>
+              Continue booking
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {isSubmitting && (
         <div className="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-lg flex items-center space-x-4">
@@ -1958,6 +1995,7 @@ const handleProceed = async () => {
                                 setPassengers((prev) =>
                                   prev.map((p) => ({ ...p, address: loc })),
                                 );
+                                handlePickupSelected(loc);
                               }}
                               disabled={isSubmitting}
                             >
@@ -2029,6 +2067,7 @@ const handleProceed = async () => {
                         }
                         index={index}
                         onChange={handlePassengerChange}
+                        onPickupSelected={handlePickupSelected}
                         passengers={passengers}
                         hideAddress={false}
                         showSeatBadge={

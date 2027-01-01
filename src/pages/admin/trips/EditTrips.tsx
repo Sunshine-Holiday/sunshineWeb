@@ -62,6 +62,7 @@ const localizer = dateFnsLocalizer({
 
 interface BoardingPoint {
   location: string;
+  isJunction?: boolean;
   date?: string;
   time: string;
   details: string;

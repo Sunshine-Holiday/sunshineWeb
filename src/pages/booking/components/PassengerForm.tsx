@@ -13,6 +13,7 @@ interface PassengerFormProps {
       location: string;
       date?: string;
       time?: string;
+      isJunction?: boolean;
       _id?: string;
     }[];
     dropPoints?: {
@@ -24,6 +25,7 @@ interface PassengerFormProps {
     to?: string;
   };
   onChange: (index: number, data: PassengerData) => void;
+  onPickupSelected?: (location: string) => void;
   passengers: PassengerData[];
   /** Compact: hide address (shown in separate card) */
   hideAddress?: boolean;
@@ -67,6 +69,7 @@ export const PassengerForm = ({
   tripDetails,
   index,
   onChange,
+  onPickupSelected,
   passengers,
   hideAddress = false,
   showSeatBadge = true,
@@ -321,7 +324,10 @@ export const PassengerForm = ({
                 <select
                   name="address"
                   value={p.address || ""}
-                  onChange={handleField}
+                  onChange={(event) => {
+                    handleField(event);
+                    onPickupSelected?.(event.target.value);
+                  }}
                   className={inputClass}
                   required
                 >

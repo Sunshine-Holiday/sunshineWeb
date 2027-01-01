@@ -23,6 +23,7 @@ import {
 /** Matches trip boardingPoint schema */
 export type BoardingPoint = {
   location: string;
+  isJunction?: boolean;
   date?: string;
   time: string;
   details: string;
@@ -84,6 +85,15 @@ export default function BoardingPointsEditor({
       i === index ? { ...p, ...patch } : p
     );
     onChange(next);
+  };
+
+  const setJunctionPoint = (index: number, isJunction: boolean) => {
+    onChange(
+      boardingPoints.map((point, pointIndex) => ({
+        ...point,
+        isJunction: isJunction && pointIndex === index,
+      })),
+    );
   };
 
   const applyLocationToPoint = (
@@ -253,7 +263,24 @@ export default function BoardingPointsEditor({
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-orange-800">
               <MapPin className="h-4 w-4" />
               Pickup #{index + 1}
+              {point.isJunction && (
+                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800">
+                  Junction Station
+                </span>
+              )}
             </div>
+
+            <label className="mb-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={Boolean(point.isJunction)}
+                onChange={(event) =>
+                  setJunctionPoint(index, event.target.checked)
+                }
+                className="h-4 w-4 accent-orange-600"
+              />
+              Set as Junction Station
+            </label>
 
             {/* Select master location */}
             <div className="mb-4">
