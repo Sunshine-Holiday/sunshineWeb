@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import PassengerForm, { PassengerData } from "./components/PassengerForm";
 import { fadeInUp } from "../../utils/animations";
@@ -43,7 +43,7 @@ const INITIAL_STEP = "select-seats";
 interface Vehicle {
   instructorName: string;
   vehicleNumber: string;
-  phoneNumber?: string; // ✅ NEW
+  phoneNumber?: string; // âœ… NEW
   _id?: string;
 }
 
@@ -52,8 +52,8 @@ interface StartDate {
   seats: number;
   numberOfBusesAvailable?: number | string;
   specialPrice?: number;
-  vehicles?: Vehicle[]; // ✅ IMPORTANT
-  minSeatsPerBooking?: number; // ✅ ADD
+  vehicles?: Vehicle[]; // âœ… IMPORTANT
+  minSeatsPerBooking?: number; // âœ… ADD
   _id?: string;
 }
 
@@ -238,7 +238,7 @@ interface BookingSummaryProps {
   step: "select-seats" | "passenger-details";
   disabled?: boolean;
 
-  /** ✅ NEW — TERMS */
+  /** âœ… NEW â€” TERMS */
   acceptedTerms: boolean;
   setAcceptedTerms: (value: boolean) => void;
   showTermsModal: boolean;
@@ -338,13 +338,13 @@ const BookingPage = () => {
           const v = vehicles[busIndex];
           return [
             `Bus ${busIndex + 1}`,
-            v?.vehicleNumber || "—",
-            v?.instructorName || "—",
-            v?.phoneNumber || "—",
+            v?.vehicleNumber || "â€”",
+            v?.instructorName || "â€”",
+            v?.phoneNumber || "â€”",
             seats
               .slice()
               .sort((x, y) => Number(x) - Number(y))
-              .join(", ") || "—",
+              .join(", ") || "â€”",
           ];
         });
       if (fromSeats.length > 0) return fromSeats;
@@ -353,10 +353,10 @@ const BookingPage = () => {
     // Fallback: list all vehicles for the travel date (package / no seat map)
     return vehicles.map((v, busIndex) => [
       `Bus ${busIndex + 1}`,
-      v?.vehicleNumber || "—",
-      v?.instructorName || "—",
-      v?.phoneNumber || "—",
-      "—",
+      v?.vehicleNumber || "â€”",
+      v?.instructorName || "â€”",
+      v?.phoneNumber || "â€”",
+      "â€”",
     ]);
   };
 
@@ -420,7 +420,7 @@ const BookingPage = () => {
       align: "center",
     });
 
-    const bookingShort = bookingId ? `${bookingId.substring(0, 8)}...` : "—";
+    const bookingShort = bookingId ? `${bookingId.substring(0, 8)}...` : "â€”";
 
     // Prefer trip title; fall back to location if title missing
     const tripNamePDF =
@@ -439,7 +439,7 @@ const BookingPage = () => {
     doc.setFontSize(11);
     doc.text(`Booking ID: ${bookingShort}`, 14, y);
     y += 7;
-    // Trip name may be long — wrap within page margins
+    // Trip name may be long â€” wrap within page margins
     const tripLines = doc.splitTextToSize(`Trip: ${tripNamePDF}`, pageWidth - 28);
     doc.text(tripLines, 14, y);
     y += tripLines.length * 6 + 1;
@@ -464,8 +464,8 @@ const BookingPage = () => {
           ? `${pInfo.location}${pInfo.date ? ` [${pInfo.date}]` : ""}${
               pInfo.time ? ` (${pInfo.time})` : ""
             }`
-          : p?.address || "—";
-        const dropText = dInfo.location || p?.dropLocation || "—";
+          : p?.address || "â€”";
+        const dropText = dInfo.location || p?.dropLocation || "â€”";
         const seatText =
           totalSeats === 20 || totalSeats === 32
             ? selectedSeats[idx]
@@ -473,12 +473,12 @@ const BookingPage = () => {
                   const [busIdx, seat] = selectedSeats[idx].split("-");
                   return `Bus ${Number(busIdx) + 1} - ${seat}`;
                 })()
-              : "—"
+              : "â€”"
             : `Passenger ${idx + 1}`;
 
         return [
-          p?.name || "—",
-          p?.phoneNumber || "—",
+          p?.name || "â€”",
+          p?.phoneNumber || "â€”",
           pickupText,
           dropText,
           seatText,
@@ -546,13 +546,13 @@ const BookingPage = () => {
         ? `${pInfo.location}${pInfo.date ? ` [${pInfo.date}]` : ""}${
             pInfo.time ? ` (${pInfo.time})` : ""
           }`
-        : p?.address || "—";
-      const dropText = dInfo.location || p?.dropLocation || "—";
+        : p?.address || "â€”";
+      const dropText = dInfo.location || p?.dropLocation || "â€”";
       return [
-        p?.name || "—",
+        p?.name || "â€”",
         pickupText,
         dropText,
-        pInfo.mapUrl || dInfo.mapUrl || "—",
+        pInfo.mapUrl || dInfo.mapUrl || "â€”",
       ];
     });
 
@@ -618,7 +618,7 @@ const BookingPage = () => {
       if (primaryPickup.mapUrl) {
         doc.text("Open pickup point in Maps:", 14, mapY);
         doc.setTextColor(37, 99, 235);
-        doc.textWithLink("Tap for Pickup Maps →", 65, mapY, {
+        doc.textWithLink("Tap for Pickup Maps â†’", 65, mapY, {
           url: primaryPickup.mapUrl,
         });
         doc.setTextColor(194, 65, 12);
@@ -627,7 +627,7 @@ const BookingPage = () => {
       if (primaryDrop.mapUrl) {
         doc.text("Open drop point in Maps:", 14, mapY);
         doc.setTextColor(37, 99, 235);
-        doc.textWithLink("Tap for Drop Maps →", 65, mapY, {
+        doc.textWithLink("Tap for Drop Maps â†’", 65, mapY, {
           url: primaryDrop.mapUrl,
         });
         doc.setTextColor(194, 65, 12);
@@ -642,20 +642,20 @@ const BookingPage = () => {
       startY: paymentStartY,
       head: [["Payment Info", "Value"]],
       body: [
-        ["Selected Seats", selectedSeatsFormatted || "—"],
+        ["Selected Seats", selectedSeatsFormatted || "â€”"],
         [
           "Pickup Location",
           primaryPickup.location
             ? `${primaryPickup.location}${
                 primaryPickup.date ? ` [${primaryPickup.date}]` : ""
               }${primaryPickup.time ? ` (${primaryPickup.time})` : ""}`
-            : passengers[0]?.address || "—",
+            : passengers[0]?.address || "â€”",
         ],
         [
           "Drop Location",
-          primaryDrop.location || passengers[0]?.dropLocation || "—",
+          primaryDrop.location || passengers[0]?.dropLocation || "â€”",
         ],
-        ["Google Maps (Pickup)", primaryPickup.mapUrl || "—"],
+        ["Google Maps (Pickup)", primaryPickup.mapUrl || "â€”"],
         ...(primaryDrop.mapUrl
           ? [["Google Maps (Drop)", primaryDrop.mapUrl]]
           : []),
@@ -776,7 +776,7 @@ const BookingPage = () => {
     { skip: !tripId || !selectedDateApi || isStayInterconnected },
   );
 
-  // Stay package: dual maps (Going + Coming) — same start date, different legs
+  // Stay package: dual maps (Going + Coming) â€” same start date, different legs
   const { data: goingBookingData, isLoading: goingLoading } =
     useSelectedDateBookingQuery(
       {
@@ -948,7 +948,7 @@ const BookingPage = () => {
 
     const key = `${busIndex}-${seatId}`;
 
-    // 🚫 Block already booked seats
+    // ðŸš« Block already booked seats
     if (bookedSeats.some((b) => b.seat === seatId && b.busIndex === busIndex)) {
       toast.error("This seat is already booked");
       return;
@@ -957,27 +957,27 @@ const BookingPage = () => {
     setSelectedSeats((prev) => {
       const isAlreadySelected = prev.includes(key);
 
-      // ✅ Allow deselect always
+      // âœ… Allow deselect always
       let updatedSeats = isAlreadySelected
         ? prev.filter((s) => s !== key)
         : prev;
 
-      // 🔒 PACKAGE PERSON LIMIT CHECK (before adding)
+      // ðŸ”’ PACKAGE PERSON LIMIT CHECK (before adding)
       if (!isAlreadySelected && selectedPackage) {
         if (prev.length >= selectedPackage.personCount) {
           toast.error(
             `This package allows only ${selectedPackage.personCount} passengers`,
           );
-          return prev; // ❌ stop adding
+          return prev; // âŒ stop adding
         }
       }
 
-      // ➕ Add new seat
+      // âž• Add new seat
       if (!isAlreadySelected) {
         updatedSeats = [...updatedSeats, key];
       }
 
-      // 🔄 Sync passengers with seats
+      // ðŸ”„ Sync passengers with seats
       setPassengers((prevPassengers) =>
         updatedSeats.map(
           (_, i) =>
@@ -1010,7 +1010,7 @@ const BookingPage = () => {
   const addPassenger = () => {
     if (isSubmitting) return;
 
-    // 🧠 Total available seats (bookable only — driver seat excluded)
+    // ðŸ§  Total available seats (bookable only â€” driver seat excluded)
     const availableSeats =
       selectedDate?.seats && selectedDate?.numberOfBusesAvailable
         ? totalBookableCapacity(
@@ -1019,21 +1019,21 @@ const BookingPage = () => {
           ) - bookedSeats.length
         : 0;
 
-    // 🔒 Package limit (if package selected)
+    // ðŸ”’ Package limit (if package selected)
     const packageLimit = selectedPackage
       ? selectedPackage.personCount
       : Infinity;
 
-    // 🔢 Final allowed passengers
+    // ðŸ”¢ Final allowed passengers
     const maxAllowed = Math.min(availableSeats, packageLimit);
 
-    // 🚫 Block if limit reached
+    // ðŸš« Block if limit reached
     if (passengers.length >= maxAllowed) {
       toast.error(`Only ${maxAllowed} passenger(s) allowed for this booking`);
       return;
     }
 
-    // ➕ Add passenger
+    // âž• Add passenger
     setPassengers((prev) => [
       ...prev,
       {
@@ -1048,7 +1048,7 @@ const BookingPage = () => {
       },
     ]);
 
-    // 🔄 Auto-select seat if seat-layout trip
+    // ðŸ”„ Auto-select seat if seat-layout trip
     if (
       (selectedDate?.seats === 20 || selectedDate?.seats === 32) &&
       !selectedPackage // package users select seats manually
@@ -1106,7 +1106,7 @@ const BookingPage = () => {
 
   const formatSeatLabel = (seatKey: string) => {
     const [busIndex, seat] = seatKey.split("-");
-    return `Bus ${Number(busIndex) + 1} · Seat ${seat}`;
+    return `Bus ${Number(busIndex) + 1} Â· Seat ${seat}`;
   };
 
   const handleGoBack = () => {
@@ -1190,7 +1190,7 @@ const BookingPage = () => {
         handler: async (paymentResponse: any) => {
           try {
             // -------------------------------
-            // 🟢 TRANSFORM SEATS (IMPORTANT)
+            // ðŸŸ¢ TRANSFORM SEATS (IMPORTANT)
             // -------------------------------
             const formattedSeats = isStayInterconnected
               ? [
@@ -1227,7 +1227,7 @@ const BookingPage = () => {
                   }));
 
             // -------------------------------
-            // 💰 PAYMENT CALCULATION
+            // ðŸ’° PAYMENT CALCULATION
             // -------------------------------
             const advancePaymentPercentage =
               trip?.advancePaymentPercentage || 50;
@@ -1242,7 +1242,7 @@ const BookingPage = () => {
               paymentOption === "advance" ? "advance" : "full";
 
             // -------------------------------
-            // 📦 BOOKING PAYLOAD
+            // ðŸ“¦ BOOKING PAYLOAD
             // -------------------------------
             const bookingPayload = {
               ...paymentResponse,
@@ -1265,11 +1265,11 @@ const BookingPage = () => {
             }
 
             // -------------------------------
-            // 🚀 CREATE BOOKING
+            // ðŸš€ CREATE BOOKING
             // -------------------------------
             await createBooking(bookingPayload).unwrap();
 
-            toast.success("Trip booked successfully 🎉");
+            toast.success("Trip booked successfully ðŸŽ‰");
 
             // Open modal and generate invoice
             setInvoiceModalOpen(true);
@@ -1301,7 +1301,7 @@ const BookingPage = () => {
               const paymentStatus =
                 paymentOption === "advance" ? "advance" : "full";
 
-              // ✅ generate invoice pdf + auto download
+              // âœ… generate invoice pdf + auto download
               const { url, filename } = await generateInvoicePDF({
                 bookingId: String(paymentDetail?.id || "BOOKING"),
                 paymentStatus,
@@ -1387,7 +1387,7 @@ const handleProceed = async () => {
     selectedDate?.seats === 32;
 
   // ---------------------------
-  // ✅ STAY INTERCONNECTION RULES
+  // âœ… STAY INTERCONNECTION RULES
   // ---------------------------
   if (isStayInterconnected && step === "select-seats") {
     if (selectedGoingSeats.length === 0 || selectedComingSeats.length === 0) {
@@ -1423,7 +1423,7 @@ const handleProceed = async () => {
   }
 
   // ---------------------------
-  // ✅ MINIMUM SEAT RULE
+  // âœ… MINIMUM SEAT RULE
   // ---------------------------
   if (isSeatTrip && !isStayInterconnected && selectedSeats.length < minSeatsPerBooking) {
     toast.error(
@@ -1433,7 +1433,7 @@ const handleProceed = async () => {
   }
 
   // ---------------------------
-  // ✅ PACKAGE SEAT RULE
+  // âœ… PACKAGE SEAT RULE
   // Only when a seat map exists (20/32 seats). Without a seat map the user
   // cannot pick seats, so do not enforce exact seat count.
   // ---------------------------
@@ -1450,7 +1450,7 @@ const handleProceed = async () => {
   }
 
   // ---------------------------
-  // STEP 1 → SEAT SELECTION
+  // STEP 1 â†’ SEAT SELECTION
   // ---------------------------
   if (step === "select-seats" && isSeatTrip && !isStayInterconnected) {
     if (selectedPackage || selectedRoomChoice) {
@@ -1481,7 +1481,7 @@ const handleProceed = async () => {
   }
 
   // ---------------------------
-  // STEP 2 → PASSENGER DETAILS
+  // STEP 2 â†’ PASSENGER DETAILS
   // ---------------------------
   if (!validatePassengerDetails()) {
     toast.error("Please fill in all passenger details with valid values.");
@@ -1508,7 +1508,7 @@ const handleProceed = async () => {
   }
 
   // ---------------------------
-  // 🚀 START PAYMENT PROCESS
+  // ðŸš€ START PAYMENT PROCESS
   // ---------------------------
   setIsSubmitting(true);
 
@@ -1646,7 +1646,7 @@ const handleProceed = async () => {
     advancePaymentPercentage: trip.advancePaymentPercentage,
   };
 
-  // Raw configured size (20/32) — used to pick layout; bookable is 19/31
+  // Raw configured size (20/32) â€” used to pick layout; bookable is 19/31
   const goingConfiguredSeats =
     Number(goingBookingData?.stats?.seatsPerBus) ||
     (typeof selectedDate?.seats === "number" ? selectedDate.seats : 0) ||
@@ -1730,7 +1730,7 @@ const handleProceed = async () => {
               <DialogTitle>
                 {invoiceGenerating
                   ? "Generating Invoice..."
-                  : "Invoice Ready ✅"}
+                  : "Invoice Ready âœ…"}
               </DialogTitle>
             </DialogHeader>
 
@@ -1752,13 +1752,13 @@ const handleProceed = async () => {
               <div className="flex justify-between">
                 <span className="font-semibold text-slate-500">Pickup:</span>
                 <span className="font-medium text-orange-800 text-right max-w-[220px]">
-                  {passengers[0]?.address || "—"}
+                  {passengers[0]?.address || "â€”"}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="font-semibold text-slate-500">Drop:</span>
                 <span className="font-medium text-sky-800 text-right max-w-[220px]">
-                  {passengers[0]?.dropLocation || "—"}
+                  {passengers[0]?.dropLocation || "â€”"}
                 </span>
               </div>
             </div>
@@ -1881,10 +1881,10 @@ const handleProceed = async () => {
                   selectedComingSeats.length > 0) && (
                   <div className="flex flex-wrap gap-3 text-xs">
                     <span className="rounded-full bg-orange-100 px-3 py-1 font-semibold text-orange-800">
-                      Going: {selectedGoingSeats.join(", ") || "—"}
+                      Going: {selectedGoingSeats.join(", ") || "â€”"}
                     </span>
                     <span className="rounded-full bg-sky-100 px-3 py-1 font-semibold text-sky-800">
-                      Coming: {selectedComingSeats.join(", ") || "—"}
+                      Coming: {selectedComingSeats.join(", ") || "â€”"}
                     </span>
                   </div>
                 )}
@@ -2079,7 +2079,7 @@ const handleProceed = async () => {
                       className="rounded-xl border-slate-200"
                       disabled={isSubmitting}
                     >
-                      ← Back to Seat Selection
+                      â† Back to Seat Selection
                     </Button>
                   )}
               </div>
@@ -2111,7 +2111,7 @@ const handleProceed = async () => {
               selectedDate={selectedDate}
               onProceed={handleProceed}
               disabled={isSubmitting}
-              /** ✅ NEW */
+              /** âœ… NEW */
               acceptedTerms={acceptedTerms}
               setAcceptedTerms={setAcceptedTerms}
               showTermsModal={showTermsModal}
@@ -2203,7 +2203,7 @@ const SeatLayout = ({
   const busesCount = Math.max(1, Number(numberOfBuses) || 1);
   const [currentBus, setCurrentBus] = useState(0);
   const v = vehicles?.[currentBus];
-  // Driver seat is blocked: 20→19 bookable, 32→31 bookable
+  // Driver seat is blocked: 20â†’19 bookable, 32â†’31 bookable
   const bookablePerBus = bookableSeatsPerBus(totalSeats);
 
   const isBlockBooking = selectedSeats.includes("block");
@@ -2229,7 +2229,7 @@ const SeatLayout = ({
         return;
       }
     }
-    // All buses full — stay on last
+    // All buses full â€” stay on last
     setCurrentBus((prev) =>
       prev !== busesCount - 1 ? busesCount - 1 : prev,
     );
@@ -2290,7 +2290,7 @@ const SeatLayout = ({
           This is a full bus booking, treated as a single seat for pricing.
         </p>
         <div className="text-sm font-medium">
-          Total Price: ₹
+          Total Price: â‚¹
           {seatPrice.toLocaleString("en-IN", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -2308,7 +2308,7 @@ const SeatLayout = ({
     >
       {isCurrentBusFull && currentBus < busesCount - 1 && (
         <p className="text-green-600 text-sm mb-3 text-center">
-          This bus is fully booked. Showing next bus with free seats…
+          This bus is fully booked. Showing next bus with free seatsâ€¦
         </p>
       )}
       {isCurrentBusFull && currentBus === busesCount - 1 && (
@@ -2333,7 +2333,7 @@ const SeatLayout = ({
           </div>
         </div>
         <div className="text-sm font-medium">
-          Price per seat: ₹
+          Price per seat: â‚¹
           {seatPrice.toLocaleString("en-IN", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -2343,8 +2343,8 @@ const SeatLayout = ({
       <span className="font-semibold">
         Bus {currentBus + 1} of {busesCount}
         <span className="ml-2 text-sm text-gray-600">
-          (Instructor: {v?.instructorName || "—"} • Vehicle:{" "}
-          {v?.vehicleNumber || "—"})
+          (Instructor: {v?.instructorName || "â€”"} â€¢ Vehicle:{" "}
+          {v?.vehicleNumber || "â€”"})
         </span>
       </span>
 
@@ -2559,7 +2559,7 @@ const BookingSummary = ({
           <div className="flex items-start gap-2 border-t border-slate-100 pt-3 text-slate-700">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
             <span className="font-medium">
-              {tripDetails.from} → {tripDetails.to}
+              {tripDetails.from} â†’ {tripDetails.to}
             </span>
           </div>
           {selectedDate?.minSeatsPerBooking > 1 && (
@@ -2623,11 +2623,11 @@ const BookingSummary = ({
                     {hasDiscount ? (
                       <>
                         <span className="line-through text-gray-500">
-                          Before: ₹{pkg.price.toLocaleString("en-IN")}
+                          Before: {pkg.price.toLocaleString("en-IN")}
                         </span>
                         <br />
                         <span>
-                          After: ₹
+                          After: 
                           {Math.round(
                             pkg.price *
                               (1 - tripDetails.discountPercentage / 100),
@@ -2639,7 +2639,7 @@ const BookingSummary = ({
                         </span>
                       </>
                     ) : (
-                      <span>₹{pkg.price.toLocaleString("en-IN")}</span>
+                      <span>â‚¹{pkg.price.toLocaleString("en-IN")}</span>
                     )}
                   </p>
                 </div>
@@ -2665,7 +2665,7 @@ const BookingSummary = ({
                 <h4 className="font-semibold text-slate-900">{room.type}</h4>
                 <p className="text-sm text-slate-600">{room.description}</p>
                 <p className="mt-1 text-sm font-medium text-orange-600">
-                  ₹{room.price.toLocaleString("en-IN")} ×{" "}
+                  â‚¹{room.price.toLocaleString("en-IN")} Ã—{" "}
                   {selectedRoomChoice?._id === room._id
                     ? selectedRoomCount
                     : 1}
@@ -2781,27 +2781,27 @@ const BookingSummary = ({
             {hasDiscount ? (
               <div className="text-right">
                 <span className="mr-1 text-xs text-slate-400 line-through">
-                  ₹{originalBasePrice.toLocaleString("en-IN")}
+                  {originalBasePrice.toLocaleString("en-IN")}
                 </span>
                 <span className="font-medium">
-                  ₹{Math.round(basePrice).toLocaleString("en-IN")}
+                  {Math.round(basePrice).toLocaleString("en-IN")}
                 </span>
               </div>
             ) : (
               <span className="font-medium">
-                ₹{basePrice.toLocaleString("en-IN")}
+                {basePrice.toLocaleString("en-IN")}
               </span>
             )}
           </div>
           {specialPriceTotal > 0 && (
             <div className="flex justify-between">
               <span className="text-slate-600">
-                Special date charge
-                (₹{specialPricePerPerson.toLocaleString("en-IN")} × {numPassengers})
+                Hotel Seasonal Surcharge
+                ({specialPricePerPerson.toLocaleString("en-IN")} X {numPassengers})
               </span>
           
               <span className="font-medium text-orange-600">
-                ₹{specialPriceTotal.toLocaleString("en-IN")}
+                {specialPriceTotal.toLocaleString("en-IN")}
               </span>
             </div>
           )}
@@ -2811,33 +2811,32 @@ const BookingSummary = ({
                 Room ({selectedRoomCount})
               </span>
               <span className="font-medium">
-                ₹{roomPrice.toLocaleString("en-IN")}
+                {roomPrice.toLocaleString("en-IN")}
               </span>
             </div>
           )}
           <div className="flex justify-between">
             <span className="text-slate-600">Total</span>
             <span className="font-medium">
-              ₹{totalPrice.toLocaleString("en-IN")}
+              {totalPrice.toLocaleString("en-IN")}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-600">GST (5%)</span>
             <span className="font-medium">
-              ₹{totalGst.toLocaleString("en-IN")}
+              {totalGst.toLocaleString("en-IN")}
             </span>
           </div>
           <div className="flex justify-between border-t border-orange-100 pt-3 text-base font-bold">
             <span className="text-slate-900">Final amount</span>
             <span className="text-orange-600">
-              ₹{finalAmount.toLocaleString("en-IN")}
+              {finalAmount.toLocaleString("en-IN")}
             </span>
           </div>
           {paymentOption === "advance" && (
             <div className="flex justify-between font-semibold text-orange-700">
               <span>Pay now ({advancePaymentPercentage}%)</span>
               <span>
-                ₹
                 {(
                   finalAmount *
                   (advancePaymentPercentage / 100)
