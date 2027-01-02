@@ -1712,9 +1712,9 @@ const handleProceed = async () => {
       <Dialog open={showJunctionNotice} onOpenChange={setShowJunctionNotice}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Pickup transfer notice</DialogTitle>
+            <DialogTitle>Pick-Up and Drop-Off Transfer Notice</DialogTitle>
             <DialogDescription>
-              You will get a different bus to take you to the {junctionNotice}.
+              {junctionNotice}  is our only official pickup point (Junction) . However, for everyone's convenience, we provide free pickup and drop-off from the nearest landmarks. A separate van will take you to Wakad, where you'll have to change vehicles during both pickup and drop-off.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
