@@ -36,10 +36,13 @@ import ReviewCarousel from "@/components/ReviewCarousel";
 import { useTranslation } from "react-i18next";
 import TranslatedText from "@/components/TranslatedText";
 import { useAutoTranslate } from "@/hooks/useAutoTranslate";
+import { getBusConfigurations } from "@/utils/startDateBuses";
 
 interface StartDate {
   date: string;
   seats: number | "block";
+  numberOfBusesAvailable?: number | string;
+  busConfigurations?: { seats: number; count: number }[];
   _id?: string;
 }
 
@@ -147,8 +150,10 @@ const DEFAULT_FAQS: Faq[] = [
 const formatDateWithSeats = (startDate: StartDate): string => {
   const parsedDate = parse(startDate.date, "dd-MM-yyyy", new Date());
   if (!isValid(parsedDate)) return "Invalid Date";
-  const seatsLabel =
-    startDate.seats === "block" ? "Block" : `${startDate.seats} Seats`;
+  const configs = getBusConfigurations(startDate);
+  const seatsLabel = configs.length
+    ? configs.map((config) => `${config.count}×${config.seats}`).join(" + ")
+    : startDate.seats === "block" ? "Block" : `${startDate.seats} Seats`;
   return `${format(parsedDate, "dd-MM-yyyy")} (${seatsLabel})`;
 };
 

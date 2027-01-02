@@ -85,9 +85,16 @@ interface StartDate {
   date: Date;
   seats: number | "block";
   numberOfBusesAvailable: number;
+  busConfigurations?: { seats: number; count: number }[];
   vehicles: VehicleInput[];
   minSeatsPerBooking: number; // ✅ ADD
   specialPrice: number;
+}
+
+interface AdditionalBusConfiguration {
+  busType: "20" | "32" | "custom";
+  count: number | "";
+  customSeats: string;
 }
 
 interface Package {
@@ -224,6 +231,8 @@ const EditTrips: React.FC = () => {
 
   const [vehiclesInputs, setVehiclesInputs] = useState<VehicleInput[]>([]);
   const [vehiclesError, setVehiclesError] = useState<string>("");
+  const [additionalBusConfigurations, setAdditionalBusConfigurations] =
+    useState<AdditionalBusConfiguration[]>([]);
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<{ [key: string]: boolean }>({});
@@ -269,6 +278,14 @@ const EditTrips: React.FC = () => {
     return "";
   }, []);
 
+  const getAdditionalBusConfigValues = useCallback(() => additionalBusConfigurations.map((config) => ({
+    seats: config.busType === "custom" ? Number(config.customSeats) : Number(config.busType),
+    count: Number(config.count),
+  })), [additionalBusConfigurations]);
+  const totalConfiguredBuses =
+    (Number(numberOfBuses) || 0) +
+    additionalBusConfigurations.reduce((total, config) => total + (Number(config.count) || 0), 0);
+
   const validateVehicles = useCallback(
     (buses: number | "", list: VehicleInput[]) => {
       if (buses === "" || buses <= 0)
@@ -300,6 +317,7 @@ const EditTrips: React.FC = () => {
 
     setBlockSeats("");
     setBlockSeatsError("");
+    setAdditionalBusConfigurations([]);
     setSpecialPrice(0);
     setNumberOfBuses("");
     setNumberOfBusesError("");
@@ -313,13 +331,14 @@ const EditTrips: React.FC = () => {
 
   // ✅ auto-create vehicle inputs based on buses
   useEffect(() => {
-    if (numberOfBuses === "") {
+    const buses = totalConfiguredBuses;
+    if (!buses) {
       setVehiclesInputs([]);
       setVehiclesError("");
       return;
     }
 
-    const err = validateBuses(numberOfBuses);
+    const err = validateBuses(buses);
     setNumberOfBusesError(err);
 
     if (err) {
@@ -328,23 +347,23 @@ const EditTrips: React.FC = () => {
       return;
     }
 
-    const buses = Number(numberOfBuses);
+    const normalizedBuses = Number(buses);
 
     setVehiclesInputs((prev) => {
       const next = [...prev];
 
-      while (next.length < buses) {
+      while (next.length < normalizedBuses) {
         next.push({ instructorName: "", vehicleNumber: "", phoneNumber: "" }); // ✅ NEW
       }
 
-      if (next.length > buses) {
-        next.splice(buses);
+      if (next.length > normalizedBuses) {
+        next.splice(normalizedBuses);
       }
 
       return next;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [numberOfBuses]);
+  }, [numberOfBuses, additionalBusConfigurations]);
 
   // =========================
   // LOAD EXISTING TRIP
@@ -358,6 +377,7 @@ const EditTrips: React.FC = () => {
               date: string;
               seats: number | "block";
               numberOfBusesAvailable?: number;
+              busConfigurations?: { seats: number; count: number }[];
               minSeatsPerBooking?: number;
               vehicles?: {
                 instructorName?: string;
@@ -377,7 +397,7 @@ const EditTrips: React.FC = () => {
 
               const buses = Math.max(
                 1,
-                Number(item.numberOfBusesAvailable) || 1
+                item.busConfigurations?.reduce((total, config) => total + Number(config.count || 0), 0) || Number(item.numberOfBusesAvailable) || 1
               );
             
               // ✅ map vehicles if exists; else create empty placeholders
@@ -411,6 +431,7 @@ const EditTrips: React.FC = () => {
                 date: startOfDay(parsedDate),
                 seats: item.seats,
                 numberOfBusesAvailable: buses,
+                busConfigurations: Array.isArray(item.busConfigurations) ? item.busConfigurations : undefined,
                 minSeatsPerBooking: item.minSeatsPerBooking ?? 1, // ✅ ADD
                 specialPrice: Number(item.specialPrice ?? 0),
                 vehicles: fixedVehicles,
@@ -885,6 +906,7 @@ const EditTrips: React.FC = () => {
     setSeatSelectionType(null);
     setBlockSeats("");
     setBlockSeatsError("");
+    setAdditionalBusConfigurations([]);
     setSpecialPrice(0);
     setNumberOfBuses("");
     setNumberOfBusesError("");
@@ -901,16 +923,20 @@ const EditTrips: React.FC = () => {
       setIsEditingExistingDate(true);
       setSelectedDate(normalizedDate);
 
-      if (entry.seats === 20 || entry.seats === 32) {
+      const existingConfigs = Array.isArray(entry.busConfigurations) && entry.busConfigurations.length
+        ? entry.busConfigurations
+        : [{ seats: Number(entry.seats) || 20, count: Number(entry.numberOfBusesAvailable) || 1 }];
+      const primaryConfig = existingConfigs[0];
+      if (primaryConfig.seats === 20 || primaryConfig.seats === 32) {
         setSeatSelectionType("fixed");
-        setSelectedSeats(entry.seats);
+        setSelectedSeats(primaryConfig.seats);
         setBlockSeats("");
         setBlockSeatsError("");
       } else {
         setSeatSelectionType("block");
         setSelectedSeats(null);
         const blockVal =
-          entry.seats === "block" ? "" : String(entry.seats ?? "");
+          String(primaryConfig.seats || (entry.seats === "block" ? "" : entry.seats ?? ""));
         setBlockSeats(blockVal);
         setBlockSeatsError(
           blockVal
@@ -919,7 +945,12 @@ const EditTrips: React.FC = () => {
         );
       }
       setSpecialPrice(Number(entry.specialPrice ?? 0));
-      setNumberOfBuses(entry.numberOfBusesAvailable || 1);
+      setNumberOfBuses(primaryConfig.count || 1);
+      setAdditionalBusConfigurations(existingConfigs.slice(1).map((config) => ({
+        busType: config.seats === 20 || config.seats === 32 ? String(config.seats) as "20" | "32" : "custom",
+        count: config.count,
+        customSeats: config.seats === 20 || config.seats === 32 ? "" : String(config.seats),
+      })));
       setNumberOfBusesError("");
       setMinSeatsPerBooking(entry.minSeatsPerBooking || 1);
       setMinSeatsError("");
@@ -983,12 +1014,12 @@ const EditTrips: React.FC = () => {
         const next = prev.map((v, i) =>
           i === index ? { ...v, [field]: value } : v,
         );
-        const vErr = validateVehicles(numberOfBuses, next);
+        const vErr = validateVehicles(totalConfiguredBuses, next);
         setVehiclesError(vErr);
         return next;
       });
     },
-    [numberOfBuses, validateVehicles],
+    [numberOfBuses, additionalBusConfigurations, validateVehicles],
   );
 
   // =========================
@@ -1003,7 +1034,16 @@ const EditTrips: React.FC = () => {
       return;
     }
 
-    const vErr = validateVehicles(numberOfBuses, vehiclesInputs);
+    const extraConfigs = getAdditionalBusConfigValues();
+    if (extraConfigs.some((config) =>
+      !Number.isInteger(config.seats) || config.seats <= 0 ||
+      !Number.isInteger(config.count) || config.count <= 0
+    )) {
+      toast.error("Enter a valid seat count and bus count for every bus type.");
+      return;
+    }
+
+    const vErr = validateVehicles(totalConfiguredBuses, vehiclesInputs);
     if (vErr) {
       setVehiclesError(vErr);
       return;
@@ -1024,10 +1064,17 @@ const EditTrips: React.FC = () => {
 
     if (finalSeats === null) return;
 
+    const busConfigurations = [
+      { seats: Number(finalSeats), count: Number(numberOfBuses) },
+      ...extraConfigs,
+    ];
+    const totalBuses = busConfigurations.reduce((total, config) => total + config.count, 0);
+
     const newStartDate: StartDate = {
       date: selectedDate,
       seats: finalSeats,
-      numberOfBusesAvailable: Number(numberOfBuses),
+      numberOfBusesAvailable: totalBuses,
+      busConfigurations,
       minSeatsPerBooking: minSeatsPerBooking,
       specialPrice: Number(specialPrice) || 0,
       vehicles: vehiclesInputs.map((v) => ({
@@ -1057,6 +1104,9 @@ const EditTrips: React.FC = () => {
     seatSelectionType,
     blockSeats,
     numberOfBuses,
+    totalConfiguredBuses,
+    getAdditionalBusConfigValues,
+    additionalBusConfigurations,
     vehiclesInputs,
     tripDetails.startDates,
     validateBuses,
@@ -1212,6 +1262,7 @@ const EditTrips: React.FC = () => {
             date: formatDateToString(d.date),
             seats: d.seats,
             numberOfBusesAvailable: d.numberOfBusesAvailable,
+            busConfigurations: d.busConfigurations,
             specialPrice: Number(d.specialPrice)||0,
             minSeatsPerBooking: d.minSeatsPerBooking,
             vehicles: d.vehicles,
@@ -2456,7 +2507,7 @@ const EditTrips: React.FC = () => {
           else setIsModalOpen(true);
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>
               {isEditingExistingDate ? "Edit" : "Select"} Seats for{" "}
@@ -2546,6 +2597,43 @@ const EditTrips: React.FC = () => {
             {numberOfBusesError && (
               <p className="mt-1 text-sm text-red-500">{numberOfBusesError}</p>
             )}
+          </div>
+          <div className="mt-5 rounded-2xl border border-orange-100 bg-gradient-to-br from-orange-50/80 to-white p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-slate-900">Additional Bus Types</h3>
+                  <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">{additionalBusConfigurations.length}</span>
+                </div>
+                <p className="mt-1 text-xs text-slate-600">Add other seat layouts and set how many buses use each one.</p>
+              </div>
+              <Button type="button" variant="outline" size="sm" className="border-orange-200 bg-white text-orange-700 hover:bg-orange-50" onClick={() => setAdditionalBusConfigurations((prev) => [...prev, { busType: "32", count: 1, customSeats: "" }])}>+ Add bus type</Button>
+            </div>
+            {additionalBusConfigurations.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-orange-200 bg-white/70 px-4 py-5 text-center text-sm text-slate-500">No additional bus types added yet.</div>
+            ) : (
+              <div className="space-y-3">
+                {additionalBusConfigurations.map((config, index) => (
+                  <div key={index} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Additional bus {index + 1}</span>
+                      <Button type="button" variant="ghost" size="sm" className="h-8 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setAdditionalBusConfigurations((prev) => prev.filter((_, i) => i !== index))}>Remove</Button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <Label htmlFor={`additional-bus-type-${index}`}>Bus type</Label>
+                        <select id={`additional-bus-type-${index}`} value={config.busType} onChange={(event) => setAdditionalBusConfigurations((prev) => prev.map((item, i) => i === index ? { ...item, busType: event.target.value as AdditionalBusConfiguration["busType"] } : item))} className="mt-1 h-10 w-full rounded-md border border-input bg-white px-3 text-sm">
+                          <option value="20">20 seats</option><option value="32">32 seats</option><option value="custom">Custom seat count</option>
+                        </select>
+                      </div>
+                      {config.busType === "custom" && <div><Label htmlFor={`additional-bus-seats-${index}`}>Seats per bus</Label><Input id={`additional-bus-seats-${index}`} type="number" min="1" value={config.customSeats} onChange={(event) => setAdditionalBusConfigurations((prev) => prev.map((item, i) => i === index ? { ...item, customSeats: event.target.value } : item))} className="mt-1" /></div>}
+                      <div><Label htmlFor={`additional-bus-count-${index}`}>Number of buses</Label><Input id={`additional-bus-count-${index}`} type="number" min="1" value={config.count} onChange={(event) => setAdditionalBusConfigurations((prev) => prev.map((item, i) => i === index ? { ...item, count: event.target.value === "" ? "" : parseInt(event.target.value, 10) } : item))} className="mt-1" /></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {totalConfiguredBuses > 0 && <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white"><span>Total buses: <strong>{totalConfiguredBuses}</strong></span><span>Configured seats: <strong>{Number(selectedSeats || blockSeats || 0) * (Number(numberOfBuses) || 0) + getAdditionalBusConfigValues().reduce((total, config) => total + config.seats * config.count, 0)}</strong></span></div>}
           </div>
           {/* Minimum Seats Per Booking */}
           <div className="mt-4">
@@ -2680,10 +2768,14 @@ const EditTrips: React.FC = () => {
                 // buses validation
                 !!numberOfBusesError ||
                 numberOfBuses === "" ||
+                additionalBusConfigurations.some((config) =>
+                  !Number.isInteger(Number(config.count)) || Number(config.count) <= 0 ||
+                  (config.busType === "custom" && (!Number.isInteger(Number(config.customSeats)) || Number(config.customSeats) <= 0))
+                ) ||
                 // vehicles validation
                 !!vehiclesError ||
                 (numberOfBuses !== "" &&
-                  vehiclesInputs.length !== Number(numberOfBuses))
+                  vehiclesInputs.length !== totalConfiguredBuses)
               }
             >
               {isEditingExistingDate ? "Save changes" : "Confirm"}

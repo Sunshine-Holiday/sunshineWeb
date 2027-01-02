@@ -38,6 +38,7 @@ import {
   maxBookableSeatNumber,
   totalBookableCapacity,
 } from "@/utils/seatCapacity";
+import { getBusBookableSeats, getBusSeatCounts, getStartDateBookableCapacity } from "@/utils/startDateBuses";
 const INITIAL_STEP = "select-seats";
 
 interface Vehicle {
@@ -49,8 +50,9 @@ interface Vehicle {
 
 interface StartDate {
   date: string;
-  seats: number;
+  seats: number | "block";
   numberOfBusesAvailable?: number | string;
+  busConfigurations?: { seats: number; count: number }[];
   specialPrice?: number;
   vehicles?: Vehicle[]; // IMPORTANT
   minSeatsPerBooking?: number; // ADD
@@ -471,7 +473,7 @@ const BookingPage = () => {
           : p?.address || "—";
         const dropText = dInfo.location || p?.dropLocation || "—";
         const seatText =
-          totalSeats === 20 || totalSeats === 32
+          getBusSeatCounts(selectedDate).some((seats) => seats === 20 || seats === 32)
             ? selectedSeats[idx]
               ? (() => {
                   const [busIdx, seat] = selectedSeats[idx].split("-");
@@ -852,22 +854,23 @@ const BookingPage = () => {
     setBookedComingSeats(mapSeatsByBus(comingBookingData));
   }, [comingBookingData, isStayInterconnected]);
   const minSeatsPerBooking = selectedDate?.minSeatsPerBooking || 1;
+  const busSeatCounts = getBusSeatCounts(selectedDate);
+  const hasSeatMap = busSeatCounts.some((seats) => seats === 20 || seats === 32);
   // Configured size is 20/32; bookable excludes blocked driver seat (19/31)
   const configuredSeatsPerBus =
-    typeof selectedDate?.seats === "number" ? selectedDate.seats : 0;
+    busSeatCounts[0] ?? (typeof selectedDate?.seats === "number" ? selectedDate.seats : 0);
   const seatsPerBus = bookableSeatsPerBus(configuredSeatsPerBus);
   const numberOfBuses = Math.max(
     1,
-    Number(selectedDate?.numberOfBusesAvailable || 1) || 1,
+    busSeatCounts.length || Number(selectedDate?.numberOfBusesAvailable || 1) || 1,
   );
-  const totalCapacity = totalBookableCapacity(
-    configuredSeatsPerBus,
-    numberOfBuses,
-  );
+  const totalCapacity = busSeatCounts.length
+    ? getStartDateBookableCapacity(selectedDate)
+    : totalBookableCapacity(configuredSeatsPerBus, numberOfBuses);
 
   useEffect(() => {
     if (selectedDate) {
-      const totalSeats = selectedDate.seats;
+      const hasMaps = getBusSeatCounts(selectedDate).some((seats) => seats === 20 || seats === 32);
       const stayIC =
         Boolean(
           (trip as any)?.interconnection?.enabled ||
@@ -877,7 +880,7 @@ const BookingPage = () => {
           tripData?.trip?.interconnection?.role === "stay");
 
       // Stay interconnected always uses dual seat maps
-      if (stayIC || totalSeats === 20 || totalSeats === 32) {
+      if (stayIC || hasMaps) {
         setStep(INITIAL_STEP);
         setSelectedSeats([]);
         setSelectedGoingSeats([]);
@@ -1033,13 +1036,12 @@ const BookingPage = () => {
     if (isSubmitting) return;
 
     // 🧠  Total available seats (bookable only — driver seat excluded)
-    const availableSeats =
-      selectedDate?.seats && selectedDate?.numberOfBusesAvailable
-        ? totalBookableCapacity(
-            selectedDate.seats,
-            selectedDate.numberOfBusesAvailable,
-          ) - bookedSeats.length
-        : 0;
+    const configuredLayouts = getBusSeatCounts(selectedDate);
+    const availableSeats = (configuredLayouts.length
+      ? getStartDateBookableCapacity(selectedDate)
+      : selectedDate?.seats && selectedDate?.numberOfBusesAvailable
+        ? totalBookableCapacity(selectedDate.seats, selectedDate.numberOfBusesAvailable)
+        : 0) - bookedSeats.length;
 
     // 🔒 Package limit (if package selected)
     const packageLimit = selectedPackage
@@ -1071,19 +1073,18 @@ const BookingPage = () => {
     ]);
 
     // 🔄 Auto-select seat if seat-layout trip
-    if (
-      (selectedDate?.seats === 20 || selectedDate?.seats === 32) &&
-      !selectedPackage // package users select seats manually
-    ) {
-      const maxSeat = maxBookableSeatNumber(selectedDate.seats);
-      const totalBuses = Number(selectedDate.numberOfBusesAvailable || 1);
-
-      for (let busIndex = 0; busIndex < totalBuses; busIndex++) {
+    if (configuredLayouts.some((seats) => seats === 20 || seats === 32) && !selectedPackage) {
+      for (let busIndex = 0; busIndex < configuredLayouts.length; busIndex++) {
+        const configuredSeats = configuredLayouts[busIndex];
+        const maxSeat = maxBookableSeatNumber(configuredSeats);
         for (let seat = 1; seat <= maxSeat; seat++) {
-          const key = `${busIndex}-${seat}`;
+          const seatId = configuredSeats === 20 || configuredSeats === 32
+            ? String(seat)
+            : `N/A:${seat}`;
+          const key = `${busIndex}-${seatId}`;
 
           const isBooked = bookedSeats.some(
-            (b) => b.busIndex === busIndex && b.seat === seat.toString(),
+            (b) => b.busIndex === busIndex && b.seat === seatId,
           );
 
           if (!isBooked && !selectedSeats.includes(key)) {
@@ -1100,7 +1101,7 @@ const BookingPage = () => {
     setPassengers((prev) => prev.filter((_, i) => i !== index));
     if (
       (selectedPackage || selectedRoomChoice) &&
-      (selectedDate?.seats === 20 || selectedDate?.seats === 32)
+      getBusSeatCounts(selectedDate).some((seats) => seats === 20 || seats === 32)
     ) {
       setSelectedSeats((prev) => prev.filter((_, i) => i !== index));
     }
@@ -1132,7 +1133,7 @@ const BookingPage = () => {
   };
 
   const handleGoBack = () => {
-    if (selectedDate?.seats === 20 || selectedDate?.seats === 32) {
+    if (getBusSeatCounts(selectedDate).some((seats) => seats === 20 || seats === 32)) {
       setStep("select-seats");
     }
   };
@@ -1233,7 +1234,7 @@ const BookingPage = () => {
                     };
                   }),
                 ]
-              : selectedDate?.seats === 20 || selectedDate?.seats === 32
+              : getBusSeatCounts(selectedDate).some((seats) => seats === 20 || seats === 32)
                 ? selectedSeats.map((s) => {
                     const [busIndex, seat] = s.split("-");
                     return {
@@ -1300,8 +1301,7 @@ const BookingPage = () => {
 
             try {
               // Seats summary (payment table) + instructor/vehicle table on invoice only
-              const isSeatLayout =
-                selectedDate?.seats === 20 || selectedDate?.seats === 32;
+              const isSeatLayout = getBusSeatCounts(selectedDate).some((seats) => seats === 20 || seats === 32);
               const invoiceSeatKeys = isStayInterconnected
                 ? [...selectedGoingSeats, ...selectedComingSeats]
                 : selectedSeats;
@@ -1405,8 +1405,7 @@ const handleProceed = async () => {
 
   const isSeatTrip =
     isStayInterconnected ||
-    selectedDate?.seats === 20 ||
-    selectedDate?.seats === 32;
+    getBusSeatCounts(selectedDate).some((seats) => seats === 20 || seats === 32);
 
   // ---------------------------
   // ✅ STAY INTERCONNECTION RULES
@@ -1603,7 +1602,31 @@ const handleProceed = async () => {
     const checkoutSeats = isStayInterconnected
       ? [...mapSeats(selectedGoingSeats, "going"), ...mapSeats(selectedComingSeats, "coming")]
       : isSeatTrip ? mapSeats(selectedSeats, "single")
-      : passengers.map(() => ({ seat: "N/A", busIndex: 0, leg: "single" }));
+      : selectedDate?.busConfigurations?.length
+        ? (() => {
+            const occupied = new Set(bookedSeats.map((seat) => `${seat.busIndex}:${seat.seat}`));
+            const customLayouts = getBusSeatCounts(selectedDate).map((seats, busIndex) => ({ seats, busIndex }))
+              .filter((bus) => bus.seats !== 20 && bus.seats !== 32);
+            const assigned: { seat: string; busIndex: number; leg: "single" }[] = [];
+            for (const _passenger of passengers) {
+              let found: { seat: string; busIndex: number; leg: "single" } | null = null;
+              for (const bus of customLayouts) {
+                for (let slot = 1; slot <= getBusBookableSeats(bus.seats); slot++) {
+                  const seat = `N/A:${slot}`;
+                  if (!occupied.has(`${bus.busIndex}:${seat}`)) {
+                    occupied.add(`${bus.busIndex}:${seat}`);
+                    found = { seat, busIndex: bus.busIndex, leg: "single" };
+                    break;
+                  }
+                }
+                if (found) break;
+              }
+              if (!found) throw new Error("There are no custom bus places left for this booking.");
+              assigned.push(found);
+            }
+            return assigned;
+          })()
+        : passengers.map(() => ({ seat: "N/A", busIndex: 0, leg: "single" }));
     const respPayment = await createPayment({
       booking: {
         tripId, selectedDate: formatDateToString(selectedDate),
@@ -1670,30 +1693,40 @@ const handleProceed = async () => {
 
   // Raw configured size (20/32) — used to pick layout; bookable is 19/31
   const goingConfiguredSeats =
+    Number(goingBookingData?.stats?.busSeatCounts?.[0]) ||
     Number(goingBookingData?.stats?.seatsPerBus) ||
     (typeof selectedDate?.seats === "number" ? selectedDate.seats : 0) ||
     20;
   const comingConfiguredSeats =
+    Number(comingBookingData?.stats?.busSeatCounts?.[0]) ||
     Number(comingBookingData?.stats?.seatsPerBus) || goingConfiguredSeats;
+  const goingBusSeatCounts: number[] = Array.isArray(goingBookingData?.stats?.busSeatCounts)
+    ? goingBookingData.stats.busSeatCounts.map(Number)
+    : Array.from({ length: Math.max(1, Number(goingBookingData?.stats?.numberOfBusesAvailable) || 1) }, () => goingConfiguredSeats);
+  const comingBusSeatCounts: number[] = Array.isArray(comingBookingData?.stats?.busSeatCounts)
+    ? comingBookingData.stats.busSeatCounts.map(Number)
+    : Array.from({ length: Math.max(1, Number(comingBookingData?.stats?.numberOfBusesAvailable) || 1) }, () => comingConfiguredSeats);
   const goingSeatsPerBus = bookableSeatsPerBus(goingConfiguredSeats);
   const comingSeatsPerBus = bookableSeatsPerBus(comingConfiguredSeats);
   const goingBuses = Math.max(
     1,
-    Number(goingBookingData?.stats?.numberOfBusesAvailable) || 1,
+    goingBusSeatCounts.length || Number(goingBookingData?.stats?.numberOfBusesAvailable) || 1,
   );
   const comingBuses = Math.max(
     1,
-    Number(comingBookingData?.stats?.numberOfBusesAvailable) || 1,
+    comingBusSeatCounts.length || Number(comingBookingData?.stats?.numberOfBusesAvailable) || 1,
   );
 
   const configuredTotalSeats = isStayInterconnected
     ? goingConfiguredSeats
-    : selectedDate?.seats || Number(tripDetails.busSize);
+    : busSeatCounts[0] || Number(selectedDate?.seats) || Number(tripDetails.busSize);
   // Keep totalSeats as configured size for layout detection (20 vs 32)
   const totalSeats = configuredTotalSeats;
   const bookableCapacity = isStayInterconnected
     ? goingSeatsPerBus * goingBuses
-    : totalBookableCapacity(configuredTotalSeats, numberOfBuses);
+    : busSeatCounts.length
+      ? getStartDateBookableCapacity(selectedDate)
+      : totalBookableCapacity(configuredTotalSeats, numberOfBuses);
   const maxAvailableSeats =
     selectedPackage || selectedRoomChoice
       ? Math.min(
@@ -1868,6 +1901,7 @@ const handleProceed = async () => {
                     </h3>
                     <SeatLayout
                       numberOfBuses={goingBuses}
+                      busSeatCounts={goingBusSeatCounts}
                       totalSeats={
                         goingConfiguredSeats === 32 ||
                         goingConfiguredSeats === 20
@@ -1896,6 +1930,7 @@ const handleProceed = async () => {
                     </h3>
                     <SeatLayout
                       numberOfBuses={comingBuses}
+                      busSeatCounts={comingBusSeatCounts}
                       totalSeats={
                         comingConfiguredSeats === 32 ||
                         comingConfiguredSeats === 20
@@ -1926,11 +1961,11 @@ const handleProceed = async () => {
                   </div>
                 )}
               </div>
-            ) : step === "select-seats" &&
-              (totalSeats === 20 || totalSeats === 32) ? (
+            ) : step === "select-seats" && hasSeatMap ? (
               <SeatLayout
                 numberOfBuses={numberOfBuses}
                 totalSeats={totalSeats}
+                busSeatCounts={busSeatCounts}
                 selectedSeats={selectedSeats}
                 onSeatSelect={handleSeatSelect}
                 bookedSeats={bookedSeats}
@@ -1942,7 +1977,7 @@ const handleProceed = async () => {
               <div className="space-y-5">
                 {/* Attractive passenger details header for seat bookings */}
                 {step === "passenger-details" &&
-                  (totalSeats === 20 || totalSeats === 32) && (
+                  hasSeatMap && (
                     <div className="rounded-2xl border border-orange-100 bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-4 text-white shadow-md">
                       <h2 className="text-xl font-bold tracking-tight">
                         Passengers Details
@@ -2073,13 +2108,12 @@ const handleProceed = async () => {
                         showSeatBadge={
                           !!(
                             selectedSeats[index] ||
-                            totalSeats === 20 ||
-                            totalSeats === 32
+                            hasSeatMap
                           )
                         }
                       />
                       {passengers.length > 1 &&
-                        !(totalSeats === 20 || totalSeats === 32) && (
+                        !hasSeatMap && (
                           <Button
                             onClick={() => removePassenger(index)}
                             className="absolute right-3 top-3 z-10 bg-red-500 text-white hover:bg-red-600"
@@ -2093,7 +2127,7 @@ const handleProceed = async () => {
                   ))}
                 </div>
 
-                {!(totalSeats === 20 || totalSeats === 32) &&
+                {!hasSeatMap &&
                   maxAvailableSeats > passengers.length && (
                     <Button
                       onClick={addPassenger}
@@ -2104,14 +2138,14 @@ const handleProceed = async () => {
                     </Button>
                   )}
 
-                {!(totalSeats === 20 || totalSeats === 32) && (
+                {!hasSeatMap && (
                   <p className="text-sm text-gray-600">
                     {maxAvailableSeats} seat(s) available
                   </p>
                 )}
 
                 {step === "passenger-details" &&
-                  (totalSeats === 20 || totalSeats === 32) && (
+                  hasSeatMap && (
                     <Button
                       onClick={handleGoBack}
                       variant="outline"
@@ -2173,6 +2207,7 @@ const handleProceed = async () => {
 // SeatLayout Component
 const Seat = ({
   id,
+  displayId,
   isBooked,
   isSelected,
   onSelect,
@@ -2209,7 +2244,7 @@ const Seat = ({
           />
         </Button>
       </motion.div>
-      <span className="text-sm font-medium">{id}</span>
+      <span className="text-sm font-medium">{displayId || id}</span>
     </div>
   );
 };
@@ -2220,6 +2255,7 @@ interface SeatLayoutProps {
   bookedSeats: { seat: string; busIndex: number }[];
   seatPrice: number;
   totalSeats: number;
+  busSeatCounts?: number[];
   numberOfBuses: number;
   disabled?: boolean;
 }
@@ -2230,6 +2266,7 @@ const SeatLayout = ({
   bookedSeats,
   seatPrice,
   totalSeats,
+  busSeatCounts,
   numberOfBuses,
   disabled = false,
   vehicles,
@@ -2241,9 +2278,11 @@ const SeatLayout = ({
   const [showLayoutModal, setShowLayoutModal] = useState(false);
   const busesCount = Math.max(1, Number(numberOfBuses) || 1);
   const [currentBus, setCurrentBus] = useState(0);
+  const currentLayoutSeats = busSeatCounts?.[currentBus] ?? totalSeats;
   const v = vehicles?.[currentBus];
   // Driver seat is blocked: 20→19 bookable, 32→31 bookable
-  const bookablePerBus = bookableSeatsPerBus(totalSeats);
+  const bookablePerBus = bookableSeatsPerBus(currentLayoutSeats);
+  const hasFixedLayout = currentLayoutSeats === 20 || currentLayoutSeats === 32;
 
   const isBlockBooking = selectedSeats.includes("block");
   const bookedSeatsForBus = bookedSeats
@@ -2253,33 +2292,38 @@ const SeatLayout = ({
   const isCurrentBusFull = bookedSeatsForBus.length >= bookablePerBus;
 
   useEffect(() => {
-    setIsTwoSeaterLayout(totalSeats === 32);
-  }, [totalSeats]);
+    setIsTwoSeaterLayout(currentLayoutSeats === 32);
+  }, [currentLayoutSeats]);
 
-  // Open the first bus that still has free seats (skip full buses)
   useEffect(() => {
-    if (busesCount <= 1 || !bookablePerBus) return;
-    for (let bus = 0; bus < busesCount; bus++) {
+    setCurrentBus((bus) => Math.min(bus, Math.max(0, busesCount - 1)));
+  }, [busesCount]);
+
+  // Only auto-advance when the current bus is full. Manual bus navigation
+  // must remain stable when the next bus uses a different seat capacity.
+  useEffect(() => {
+    if (busesCount <= 1 || !isCurrentBusFull) return;
+    for (let bus = currentBus + 1; bus < busesCount; bus++) {
+      const seatsForBus = busSeatCounts?.[bus] ?? totalSeats;
+      const capacityForBus = bookableSeatsPerBus(seatsForBus);
       const bookedOnBus = bookedSeats.filter(
         (b) => Number(b.busIndex) === bus,
       ).length;
-      if (bookedOnBus < bookablePerBus) {
+      if (bookedOnBus < capacityForBus) {
         setCurrentBus((prev) => (prev !== bus ? bus : prev));
         return;
       }
     }
-    // All buses full — stay on last
-    setCurrentBus((prev) =>
-      prev !== busesCount - 1 ? busesCount - 1 : prev,
-    );
-  }, [bookedSeats, busesCount, bookablePerBus]);
+  }, [bookedSeats, busesCount, currentBus, isCurrentBusFull, busSeatCounts, totalSeats]);
 
-  if (totalSeats !== 20 && totalSeats !== 32) {
-    console.warn(`Invalid totalSeats value: ${totalSeats}. Expected 20 or 32.`);
-    return null;
-  }
-
-  const seats = isTwoSeaterLayout
+  const seats = !hasFixedLayout
+    ? Array.from({ length: Math.ceil(bookablePerBus / 5) }, (_, rowIndex) =>
+        Array.from({ length: 5 }, (_, colIndex) => {
+          const slot = rowIndex * 5 + colIndex + 1;
+          return slot <= bookablePerBus ? `N/A:${slot}` : "";
+        }),
+      )
+    : isTwoSeaterLayout
     ? [
         ["", "", "", "1", "2"],
         ["3", "4", "", "5", "6"],
@@ -2300,12 +2344,13 @@ const SeatLayout = ({
       ];
   useEffect(() => {
     if (
+      hasFixedLayout &&
       !isBlockBooking &&
       bookedSeats.length === seats.flat().filter(Boolean).length
     ) {
       setShowLayoutModal(true);
     }
-  }, [bookedSeats, seats, isBlockBooking]);
+  }, [bookedSeats, seats, isBlockBooking, hasFixedLayout]);
 
   const handleLayoutChange = () => {
     setIsTwoSeaterLayout(true);
@@ -2382,7 +2427,7 @@ const SeatLayout = ({
       <span className="font-semibold">
         Bus {currentBus + 1} of {busesCount}
         <span className="ml-2 text-sm text-gray-600">
-          (Instructor: {v?.instructorName || "—"} • Vehicle:{" "}
+          ({currentLayoutSeats} seats · Instructor: {v?.instructorName || "—"} • Vehicle:{" "}
           {v?.vehicleNumber || "—"})
         </span>
       </span>
@@ -2391,17 +2436,15 @@ const SeatLayout = ({
         <div className="my-3">
           <p className="text-red-600">Your seats can be changed by admin</p>
         </div>
-        <div className="flex flex-row gap-10 items-center">
+        {hasFixedLayout && <div className="flex flex-row gap-10 items-center">
           <div className="w-20 h-20 bg-gray-300 rounded-lg flex items-center justify-center text-sm text-gray-600 mb-4">
-            {totalSeats}
+            {currentLayoutSeats}
           </div>
-          <div className="w-20 h-20 bg-gray-300 rounded-lg flex items-center justify-center text-sm text-gray-600 mb-4">
-            Driver
-          </div>
-        </div>
+          <div className="w-20 h-20 bg-gray-300 rounded-lg flex items-center justify-center text-sm text-gray-600 mb-4">Driver</div>
+        </div>}
         <div
           className={`grid ${
-            isTwoSeaterLayout ? "grid-cols-5" : "grid-cols-4"
+            !hasFixedLayout || isTwoSeaterLayout ? "grid-cols-5" : "grid-cols-4"
           } gap-2`}
         >
           {seats.flatMap((row, rowIndex) =>
@@ -2413,6 +2456,7 @@ const SeatLayout = ({
                 {seatId ? (
                   <Seat
                     id={seatId}
+                    displayId={seatId.startsWith("N/A:") ? `Slot ${seatId.slice(4)}` : undefined}
                     isBooked={bookedSeatsForBus.includes(seatId)}
                     isSelected={selectedSeats.includes(
                       `${currentBus}-${seatId}`,
@@ -2491,7 +2535,7 @@ const BookingSummary = ({
   const totalSeats = selectedDate?.seats || 0;
   console.log("Booked Seats:", selectedDate);
   console.log("Total Seats:", totalSeats);
-  const isSeatSelection = totalSeats === 20 || totalSeats === 32;
+  const isSeatSelection = getBusSeatCounts(selectedDate).some((seats) => seats === 20 || seats === 32);
   const numPassengers = isSeatSelection
     ? selectedSeats.length
     : passengers.length;
@@ -2552,7 +2596,11 @@ const BookingSummary = ({
       console.error("Invalid date:", startDate.date);
       return "Invalid Date";
     }
-    return `${format(date, "dd-MM-yyyy")} (${startDate.seats} Seats)`;
+    const configs = getBusSeatCounts(startDate);
+    const seatLabel = configs.length
+      ? `${configs.length} buses · ${configs.reduce((total, seats) => total + seats, 0)} seats`
+      : `${startDate.seats} Seats`;
+    return `${format(date, "dd-MM-yyyy")} (${seatLabel})`;
   };
 
   const validDates = tripDetails.date.filter((startDate) => {
